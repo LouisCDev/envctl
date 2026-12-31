@@ -1,0 +1,44 @@
+name: Preview environment
+
+# A pull request gets its own copy of the app. Closing it removes the copy, and it expires regardless.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+
+concurrency:
+  group: preview-${{ github.event.number }}
+
+jobs:
+  preview:
+    # Forks cannot reach AWS
+    if: github.event.pull_request.head.repo.full_name == github.repository && vars.AWS_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    env:
+      ENVCTL_STATE_MACHINE_ARN: ${{ vars.STATE_MACHINE_ARN }}
+      ENVCTL_BOUNDARY_ARN: ${{ vars.BOUNDARY_ARN }}
+      NAME: pr-${{ github.event.number }}
+      PR: ${{ github.event.number }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --omit=dev
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Create or update
+        if: github.event.action != 'closed'
+        run: |
+          URL=$(node src/cli.mjs up "$NAME" 60 | tail -1)
+          gh pr comment "$PR" --body "Preview environment: $URL (deletes itself after 60 minutes)"
+      - name: Delete
+        if: github.event.action == 'closed'
+        run: node src/cli.mjs down "$NAME"

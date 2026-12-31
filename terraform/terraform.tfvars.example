@@ -1,0 +1,2 @@
+github_subjects = ["repo:OWNER@OWNER_ID/envctl@REPO_ID:pull_request"]
+# create_oidc_provider = true   # in an account without a GitHub OIDC provider
