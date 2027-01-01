@@ -4,13 +4,7 @@ Temporary preview environments on AWS. Open a pull request and get a running cop
 
 ## How it works
 
-```mermaid
-flowchart LR
-  PR[Pull request] --> GH[GitHub Actions] -- OIDC --> SFN[Step Functions]
-  CLI[envctl CLI] --> SFN
-  SFN --> CFN[CloudFormation] --> ENV[Lambda + URL, role, log group]
-  SFN -- after the TTL --> CFN
-```
+![envctl architecture on AWS](docs/architecture.png)
 
 The Step Functions state machine is the orchestrator. It creates or updates a CloudFormation stack, waits for it to settle, sleeps until the time limit and deletes it. It calls CloudFormation through AWS SDK integrations, so there is no orchestration code to run or patch. Details are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
