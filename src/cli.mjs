@@ -43,7 +43,11 @@ if (command === 'up') {
     await sleep(5000);
     const s = await stack(name);
     if (output(s, 'Commit') === input.commit && /^(CREATE|UPDATE)_COMPLETE$/.test(s.StackStatus)) {
-      console.log(output(s, 'Url'));
+      // A complete stack only means the resources exist, so call the app before reporting success
+      const url = output(s, 'Url');
+      const { status } = await fetch(url, { signal: AbortSignal.timeout(15000) });
+      if (status >= 500) throw new Error(`Environment deployed but the app returns HTTP ${status}: ${url}`);
+      console.log(url);
       process.exit(0);
     }
     if (/FAILED|ROLLBACK/.test(s?.StackStatus ?? '')) throw new Error(`Environment failed: ${s.StackStatus}`);
