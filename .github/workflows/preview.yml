@@ -16,7 +16,8 @@ concurrency:
 jobs:
   preview:
     # Forks cannot reach AWS
-    if: github.event.pull_request.head.repo.full_name == github.repository && vars.AWS_ROLE_ARN != ''
+    # Dependency bumps do not need a running copy
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' && vars.AWS_ROLE_ARN != ''
     runs-on: ubuntu-latest
     env:
       ENVCTL_STATE_MACHINE_ARN: ${{ vars.STATE_MACHINE_ARN }}
